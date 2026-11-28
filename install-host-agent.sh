@@ -140,15 +140,20 @@ if [ -f "$LEGACY_UNIT_FILE" ] || [ -f "$LEGACY_BIN" ]; then
   rm -f "$LEGACY_UNIT_FILE" "$LEGACY_BIN"
 fi
 
+# An onctl without host-agent still exits 0 for `host-agent --help` (it
+# prints the root help instead), so look for text only that help has.
+onctl_has_host_agent() {
+  /usr/local/bin/onctl host-agent --help 2>&1 | grep -q CONTROLLER_URL
+}
 # onctl-host-agent.service runs `onctl host-agent` (onctl >= v0.1.36). An
 # older onctl is upgraded to the latest release first, as bootstrap-host.sh
 # installs it; one that still lacks it stops here, with the old agent up.
-if ! /usr/local/bin/onctl host-agent --help >/dev/null 2>&1; then
+if ! onctl_has_host_agent; then
   echo "upgrading onctl to the latest release (this one has no host-agent command)"
   # get.sh refuses to run under sudo (it would install into root's home).
   curl -sLS https://onctl.sh/get.sh | env -u SUDO_USER ONCTL_INSTALL_DIR=/usr/local/bin ONCTL_NO_COMPLETION=1 bash >/dev/null
 fi
-if ! /usr/local/bin/onctl host-agent --help >/dev/null 2>&1; then
+if ! onctl_has_host_agent; then
   echo "error: /usr/local/bin/onctl has no host-agent command even after upgrading; not switching agents" >&2
   exit 1
 fi
