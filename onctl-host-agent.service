@@ -7,7 +7,13 @@ Wants=network-online.target
 [Service]
 Type=simple
 EnvironmentFile=/etc/onctl-host-agent/env
-ExecStart=/usr/local/bin/onctl-host-agent
+# onctl's own agent (`onctl host-agent`, onctl >= v0.1.36): the same
+# protocol and env file as onctl-host-agent.sh, which it replaces. To go
+# back, point this at /usr/local/bin/onctl-host-agent again;
+# install-host-agent.sh still installs it.
+ExecStart=/usr/local/bin/onctl host-agent
+# The controller has no /vms-report endpoint: don't push the VM list.
+Environment=VMS_REPORT_INTERVAL_SECONDS=0
 Restart=always
 RestartSec=5
 # onctl create/destroy needs root (KVM device access, network namespace
